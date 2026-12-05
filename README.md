@@ -27,6 +27,7 @@ Monte um time com 3 personagens de anime em um carrossel 3D e batalhe contra um 
 - Ao confirmar a seleção, a CPU sorteia 3 personagens diferentes e começa a batalha.
 - Cada duelo compara o **poder** dos lutadores, calculado a partir dos atributos fixos de cada um: `FOR×3 + VEL×2 + TÉC×2`, com uma pequena variação de sorte (até 10%). Os atributos aparecem nas cartas da batalha — a escolha do time importa: um time de atributos altos vence um time fraco na maioria das vezes.
 - Mostra o placar (melhor de 3), com botões de **Revanche** (novo sorteio da CPU) e **Novo Time**. Vitória por 2 a 0 ou 3 a 0 dispara confetes.
+- Layout responsivo: no celular o carrossel gira com menos rolagem, a batalha mostra os dois times em grade de 3 cartas (com rolagem vertical) e o resultado aparece em painel próprio com botões grandes; o botão × para remover do time fica sempre visível no toque.
 
 ## Atributos dos personagens
 

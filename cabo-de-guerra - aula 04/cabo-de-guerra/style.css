@@ -294,15 +294,15 @@ img {
   padding: 20px;
   color: white;
   overflow-y: auto;
+  overflow-x: hidden;
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.5s ease;
-  overflow: hidden; /* ✅ Para conter o ::before */
 }
 
 .battle-view::before {
   content: '';
-  position: absolute;
+  position: fixed;
   inset: 0;
   z-index: -1;
   background: 
@@ -425,27 +425,6 @@ img {
 .loser {
   animation: lose 0.5s 3;
   filter: grayscale(70%);
-}
-
-/* Responsive adjustments */
-@media (max-width: 768px) {
-  .teams-container {
-    flex-direction: column;
-    align-items: center;
-  }
-  
-  .team {
-    width: 100%;
-  }
-  
-  .team-character {
-    min-width: 100px;
-  }
-  
-  .team-character img {
-    width: 80px;
-    height: 80px;
-  }
 }
 
 /* Fallback for browsers without scroll-driven animations */
@@ -915,6 +894,9 @@ img {
 
 /* Indicador de porcentagem sobre a barra */
 .progress-bar::after {
+  /* O JS nunca preenche data-progress, então o rótulo ficava
+     mostrando só "%" sem número — escondido até ter valor real. */
+  display: none;
   content: attr(data-progress) '%';
   position: absolute;
   top: 50%;
@@ -958,5 +940,155 @@ img {
   }
   100% {
     opacity: 0.7;
+  }
+}
+
+/* ============ Layout no celular (max-width: 768px) ============
+ * O jogo foi pensado para desktop: no celular a tela de batalha
+ * não rolava (o time da CPU ficava fora da tela), o resultado
+ * cobria as cartas com fundo quase transparente, as cartas do
+ * time selecionado ocupavam 40% da tela e o botão de remover
+ * só aparecia com hover (inexistente no toque).
+ * Tudo abaixo só vale para telas estreitas; o desktop não muda. */
+@media (max-width: 768px) {
+  /* --- Carrossel: menos rolagem para girar e cartas maiores --- */
+  html {
+    /* A página tinha 20 telas de altura (1 por personagem).
+       Com 45% por personagem o giro completo leva ~9 telas. */
+    height: calc(var(--n)*45%);
+  }
+
+  section {
+    --w: clamp(2em, min(30vh, 36vw), 18em);
+  }
+
+  /* --- Barra de seleção: miniaturas em vez de cartas gigantes --- */
+  .selection-controls {
+    padding: 10px 8px 12px;
+  }
+
+  .selected-characters {
+    margin-bottom: 8px;
+  }
+
+  .selected-list {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .selected-character-container {
+    width: clamp(56px, 18vw, 88px);
+    height: auto;
+    aspect-ratio: 3/4;
+    margin: 0;
+  }
+
+  .character-tooltip {
+    display: none;
+  }
+
+  #confirm-selection {
+    width: min(100%, 340px);
+    min-height: 48px;
+    padding: 14px 24px;
+  }
+
+  /* --- Batalha: cartas em grade de 3 por time --- */
+  .battle-view {
+    padding: 12px 12px 32px;
+  }
+
+  .teams-container {
+    margin: 16px 0;
+    gap: 12px;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .team {
+    width: 100%;
+  }
+
+  .team-members {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+
+  .team-character {
+    flex: none;
+    min-width: 0;
+    max-width: none;
+    padding: 8px 4px;
+  }
+
+  .team-character img {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 200/350;
+  }
+
+  .team-character h4 {
+    font-size: 0.85em;
+  }
+
+  .team-character p {
+    font-size: 0.85em;
+  }
+
+  .char-stats {
+    font-size: 0.7em;
+  }
+
+  .power-level {
+    font-size: 1.1em;
+  }
+
+  /* Cartas vencedoras/perdedoras não estouram o texto no celular */
+  .team-character.winner,
+  .team-character.loser {
+    font-size: 1em;
+  }
+
+  /* --- Resultado: painel opaco, legível, com botões grandes --- */
+  .battle-result {
+    width: min(92vw, 420px);
+    max-height: 86dvh;
+    overflow-y: auto;
+    background: rgba(12, 12, 12, 0.94);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.85);
+    padding: 18px 16px;
+  }
+
+  .battle-result h3 {
+    font-size: 22px;
+    margin-bottom: 16px;
+  }
+
+  .battle-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    align-items: stretch;
+  }
+
+  .battle-actions .button {
+    width: 100%;
+    min-height: 48px;
+    margin: 0;
+  }
+}
+
+/* Botão de remover sempre visível e com área de toque de 44px
+ * em telas de toque (no desktop continua aparecendo só no hover). */
+@media (hover: none), (pointer: coarse) {
+  .remove-character {
+    opacity: 1;
+    width: 44px;
+    height: 44px;
+    font-size: 20px;
+    top: 4px;
+    right: 4px;
   }
 }
