@@ -384,6 +384,20 @@ img {
   border-color: #F44336;
 }
 
+/* Atributos do personagem exibidos no card da batalha */
+.char-stats {
+  margin-top: 6px;
+  font-size: 0.8em;
+  letter-spacing: 0.05em;
+  color: #ffd54f;
+  font-weight: bold;
+}
+
+.power-level {
+  margin-top: 4px;
+  font-size: 1.4em;
+}
+
 
 
 

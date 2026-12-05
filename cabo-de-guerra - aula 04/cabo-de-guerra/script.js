@@ -1,3 +1,44 @@
+// Atributos fixos por personagem (1 a 10)
+// FOR = força, VEL = velocidade, TÉC = técnica
+// O poder de duelo é calculado a partir destes atributos,
+// então montar o time passa a ser uma decisão — não sorte.
+const CHARACTER_STATS = {
+  'Monkey D.Luffy':   { forca: 9,  velocidade: 8,  tecnica: 7  },
+  'Roronoa Zoro':     { forca: 9,  velocidade: 7,  tecnica: 8  },
+  'All Might':        { forca: 10, velocidade: 7,  tecnica: 6  },
+  'Ryu':              { forca: 8,  velocidade: 7,  tecnica: 9  },
+  'Levi Ackerman':    { forca: 7,  velocidade: 10, tecnica: 9  },
+  'Sung Jin-woo':     { forca: 9,  velocidade: 9,  tecnica: 7  },
+  'Naruto Uzumaki':   { forca: 9,  velocidade: 8,  tecnica: 7  },
+  'Son Goku':         { forca: 10, velocidade: 9,  tecnica: 8  },
+  'Saitama':          { forca: 10, velocidade: 8,  tecnica: 5  },
+  'Guts':             { forca: 9,  velocidade: 6,  tecnica: 7  },
+  'Escanor':          { forca: 10, velocidade: 6,  tecnica: 6  },
+  'Ryomen Sukuna':    { forca: 9,  velocidade: 8,  tecnica: 9  },
+  'Satoru Gojo':      { forca: 9,  velocidade: 8,  tecnica: 10 },
+  'Cid Kagenou':      { forca: 8,  velocidade: 9,  tecnica: 9  },
+  'Kurosaki Ichigo':  { forca: 9,  velocidade: 9,  tecnica: 7  },
+  'Kafka Hibino':     { forca: 8,  velocidade: 7,  tecnica: 6  },
+  'Gon Freecss':      { forca: 7,  velocidade: 8,  tecnica: 7  },
+  'Rimuru Tempest':   { forca: 9,  velocidade: 8,  tecnica: 10 },
+  'Ainz Ooal Gown':   { forca: 8,  velocidade: 6,  tecnica: 10 },
+  'Lelouch L.rouge':  { forca: 3,  velocidade: 4,  tecnica: 10 }
+};
+
+// Atributos padrão caso um nome não esteja na tabela
+const DEFAULT_STATS = { forca: 6, velocidade: 6, tecnica: 6 };
+
+// Busca os atributos de um personagem pelo nome
+function getStats(name) {
+  return CHARACTER_STATS[name] || DEFAULT_STATS;
+}
+
+// Texto curto com os atributos, para exibir nas cartas
+function statsText(name) {
+  const s = getStats(name);
+  return `FOR ${s.forca} · VEL ${s.velocidade} · TÉC ${s.tecnica}`;
+}
+
 // Variáveis globais
 const userTeam = [];
 let cpuTeam = [];
@@ -129,7 +170,7 @@ function updateSelectionUI() {
     const img = document.createElement('img');
     img.src = char.imgSrc;
     img.alt = char.name;
-    img.title = `${char.name}\n${char.anime}`;
+    img.title = `${char.name}\n${char.anime}\n${statsText(char.name)}`;
     
     // Botão para remover personagem
     const removeBtn = document.createElement('button');
@@ -140,8 +181,14 @@ function updateSelectionUI() {
       removeCharacter(index);
     });
     
+    // Tooltip para o personagem
+    const tooltip = document.createElement('div');
+    tooltip.className = 'character-tooltip';
+    tooltip.textContent = char.name;
+    
     container.appendChild(img);
     container.appendChild(removeBtn);
+    container.appendChild(tooltip);
     selectedList.appendChild(container);
   });
 }
@@ -269,53 +316,23 @@ function createCharacterCard(char, team) {
     <img src="${char.imgSrc}" alt="${char.name}">
     <h4>${char.name}</h4>
     <p>${char.anime}</p>
+    <p class="char-stats">${statsText(char.name)}</p>
     <div class="power-level">?</div>
   `;
   charElement.dataset.name = char.name;
   return charElement;
 }
 
-// Simular batalha
-function simulateBattle() {
-  // Calcular poder para cada personagem
-  const userPowers = userTeam.map(char => calculatePower(char));
-  const cpuPowers = cpuTeam.map(char => calculatePower(char));
-  
-  // Mostrar poderes
-  showPowerLevels(userPowers, cpuPowers);
-  
-  // Determinar vencedores de cada batalha
-  setTimeout(() => {
-    const battleResults = [];
-    for (let i = 0; i < 3; i++) {
-      const userChar = userTeam[i];
-      const cpuChar = cpuTeam[i];
-      const userPower = userPowers[i];
-      const cpuPower = cpuPowers[i];
-      
-      const winner = userPower > cpuPower ? 'user' : 'cpu';
-      battleResults.push({
-        winner,
-        userChar,
-        cpuChar,
-        userPower,
-        cpuPower
-      });
-    }
-    
-    // Mostrar resultados
-    showBattleResults(battleResults);
-  }, 2000);
-}
-
-// Calcular poder de um personagem (lógica simples de exemplo)
+// Calcular poder de um personagem a partir dos atributos fixos
+// Poder = FOR×3 + VEL×2 + TÉC×2, com uma pequena variação de sorte (até 10%)
+// A sorte existe para manter a emoção, mas não decide a batalha sozinha:
+// um time de atributos altos vence um time fraco na maioria das vezes.
 function calculatePower(char) {
-  // Fatores: tamanho do nome, tamanho do anime e randomização
-  const namePower = char.name.length * 5;
-  const animePower = char.anime.length * 2;
-  const randomFactor = Math.random() * 30;
+  const s = getStats(char.name);
+  const basePower = s.forca * 3 + s.velocidade * 2 + s.tecnica * 2;
+  const luckFactor = Math.random() * basePower * 0.10;
   
-  return Math.round(namePower + animePower + randomFactor);
+  return Math.round(basePower + luckFactor);
 }
 
 // Mostrar níveis de poder
@@ -337,75 +354,6 @@ function showPowerLevels(userPowers, cpuPowers) {
     powerEl.style.fontWeight = 'bold';
   });
 }
-// Mostrar resultados da batalha
-function showBattleResults(results, userWins) {
-  // Garantir que qualquer resultado anterior seja removido
-  const existingResult = document.querySelector('.battle-result');
-  if (existingResult) existingResult.remove();
-
-  const userCharacters = userTeamDisplay.querySelectorAll('.team-character');
-  const cpuCharacters = cpuTeamDisplay.querySelectorAll('.team-character');
-  
-  // Adicionar classes de vitória/derrota
-  results.forEach((result, i) => {
-    userCharacters[i].classList.add(result.winner === 'user' ? 'winner' : 'loser');
-    cpuCharacters[i].classList.add(result.winner === 'cpu' ? 'winner' : 'loser');
-  });
-  
-  // Criar elemento de resultado
-  const resultEl = document.createElement('div');
-  resultEl.className = 'battle-result';
-  resultEl.innerHTML = `
-    <h3>${getResultMessage(userWins)}</h3>
-    <div class="battle-actions">
-      <button id="rematch-button" class="button">Revanche</button>
-      <button id="new-team-button" class="button">Novo Time</button>
-    </div>
-  `;
-  
-  battleView.appendChild(resultEl);
-  
-  // Configurar botões de revanche e novo time
-  document.getElementById('rematch-button').addEventListener('click', () => {
-    resetBattle();
-    resultEl.remove(); // Remover resultado atual antes de iniciar a revanche
-  });
-  
-  document.getElementById('new-team-button').addEventListener('click', () => {
-    resetGame();
-    resultEl.remove(); // Remover resultado ao iniciar novo time
-  });
-}
-
-// Resetar batalha
-function resetBattle() {
-  // Remover classes de resultado
-  document.querySelectorAll('.winner, .loser').forEach(el => el.classList.remove('winner', 'loser'));
-  
-  // Resetar power levels
-  document.querySelectorAll('.power-level').forEach(el => {
-    el.textContent = '?';
-    el.style.color = '';
-    el.style.fontWeight = '';
-  });
-  
-  // Simular nova batalha após um pequeno delay
-  setTimeout(simulateBattle, 500);
-}
-
-// Resetar o jogo
-function resetGame() {
-  battleView.classList.remove('active');
-  selectionControls.classList.remove('hidden');
-  isSelecting = true;
-  userTeam.length = 0;
-  updateSelectionUI();
-  confirmButton.disabled = true;
-  
-  // Limpar localStorage
-  localStorage.removeItem('userTeam');
-}
-
 
 // Função para criar efeito de confete
 function createConfetti() {
@@ -459,7 +407,7 @@ function showBattleAnimation() {
   }, 2000);
 }
 
-// Modificar a função simulateBattle para incluir as animações
+// Simular batalha
 function simulateBattle() {
   showBattleAnimation();
   
@@ -505,7 +453,7 @@ function simulateBattle() {
   }, 2000);
 }
 
-// Função melhorada para mostrar resultados
+// Mostrar resultados da batalha
 function showBattleResults(results, userWins) {
   const userCharacters = userTeamDisplay.querySelectorAll('.team-character');
   const cpuCharacters = cpuTeamDisplay.querySelectorAll('.team-character');
@@ -583,7 +531,7 @@ function showBattleResults(results, userWins) {
   });
 }
 
-// Função para resetar a batalha
+// Resetar a batalha
 function resetBattle() {
   // Remover classes de resultado
   document.querySelectorAll('.winner, .loser').forEach(el => {
@@ -605,39 +553,4 @@ function resetBattle() {
   
   // Simular nova batalha após um delay
   setTimeout(simulateBattle, 1000);
-}
-
-// Atualizar a função updateSelectionUI para incluir hover nos personagens selecionados
-function updateSelectionUI() {
-  selectedCountDisplay.textContent = `Seu Time (${userTeam.length}/3)`;
-  selectedList.innerHTML = '';
-  
-  userTeam.forEach((char, index) => {
-    const container = document.createElement('div');
-    container.className = 'selected-character-container';
-    
-    const img = document.createElement('img');
-    img.src = char.imgSrc;
-    img.alt = char.name;
-    img.title = `${char.name}\n${char.anime}`;
-    
-    // Botão para remover personagem
-    const removeBtn = document.createElement('button');
-    removeBtn.innerHTML = '&times;';
-    removeBtn.className = 'remove-character';
-    removeBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      removeCharacter(index);
-    });
-    
-    // Tooltip para o personagem
-    const tooltip = document.createElement('div');
-    tooltip.className = 'character-tooltip';
-    tooltip.textContent = char.name;
-    
-    container.appendChild(img);
-    container.appendChild(removeBtn);
-    container.appendChild(tooltip);
-    selectedList.appendChild(container);
-  });
 }
