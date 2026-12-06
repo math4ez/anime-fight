@@ -277,6 +277,11 @@ function updateSelectionUI() {
     img.src = char.imgSrc;
     img.alt = char.name;
     img.title = `${char.name}\n${char.anime}\n${statsText(char.name)}`;
+    // Mesmo enquadramento da carta: o rosto fica no topo da foto,
+    // então a miniatura usa o mesmo object-position da carta.
+    if (char.element) {
+      img.style.objectPosition = char.element.style.getPropertyValue('--pos');
+    }
     
     // Botão para remover personagem
     const removeBtn = document.createElement('button');
@@ -425,6 +430,10 @@ function createCharacterCard(char, team) {
     <p class="char-stats">${statsText(char.name)}</p>
     <div class="power-level">?</div>
   `;
+  // Mesmo enquadramento da carta na imagem da batalha.
+  if (char.element) {
+    charElement.querySelector('img').style.objectPosition = char.element.style.getPropertyValue('--pos');
+  }
   charElement.dataset.name = char.name;
   return charElement;
 }

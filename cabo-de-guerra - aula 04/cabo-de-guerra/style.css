@@ -162,7 +162,7 @@ article header, figure {
 	backface-visibility: hidden;
 	box-shadow: 5px 5px 13px #000;
 	background: 
-		var(--url) 50%/ cover padding-box, 
+		var(--url) var(--pos)/ cover padding-box, 
 		linear-gradient(#333 0 0) padding-box, 
 		repeating-conic-gradient(from var(--ang), 
 				#0000 0% 15%, 
@@ -1124,7 +1124,7 @@ img {
   article header,
   figure {
     background:
-      var(--url) 50%/ cover padding-box,
+      var(--url) var(--pos)/ cover padding-box,
       linear-gradient(#333 0 0) padding-box,
       linear-gradient(135deg,
         color-mix(in srgb, #f48c06 calc(var(--sel)*100%), #333),
