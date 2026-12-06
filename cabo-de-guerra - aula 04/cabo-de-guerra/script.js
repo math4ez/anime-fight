@@ -43,8 +43,6 @@ function statsText(name) {
 const userTeam = [];
 let cpuTeam = [];
 let isSelecting = true;
-let lastScrollTime = 0;
-const scrollThrottleTime = 50;
 
 // Elementos da UI
 const selectionControls = document.querySelector('.selection-controls');
@@ -59,45 +57,153 @@ const cpuTeamDisplay = document.querySelector('.cpu-team .team-members');
 // Carregar time salvo ao iniciar
 document.addEventListener('DOMContentLoaded', () => {
   loadTeam();
-  
-  // Verificar suporte a animações baseadas em scroll
-  if (!CSS.supports('animation-timeline', 'scroll()')) {
-    document.querySelector('aside').style.display = 'block';
-    setupScrollFallback();
-  }
+  setCarouselK(CAROUSEL_START_K);
 });
 
-// Função para controlar o scroll
-function f(k) {
-  if(Math.abs(k) > .5) {
-    scrollTo(0, .5*(k - Math.sign(k) + 1)*(
-      document.documentElement.offsetHeight - window.innerHeight
-    ))
-  }
+// ============================================================
+// Carrossel por arrastar (substitui o giro por scroll)
+// ------------------------------------------------------------
+// Antes o giro vinha de uma animação por scroll: a página tinha
+// 20 telas de altura e cada rolagem girava o anel inteiro — rápido
+// demais e com travadas, porque cada evento de scroll recalculava
+// as 20 cartas e o JS ainda chamava scrollTo() em resposta.
+// Agora o JS controla a variável --k direto (a mesma que o CSS
+// já usava para posicionar as cartas): o anel acompanha o dedo.
+// ============================================================
+const CAROUSEL_COUNT = 20;          // --n: personagens no anel
+const CAROUSEL_STEP = 1 / CAROUSEL_COUNT; // Δk para avançar 1 carta (0,05)
+const CAROUSEL_START_K = -1;        // Luffy na frente ao abrir
+const PX_PER_CARD = 80;             // arrastar 80 px = 1 carta (devagar, controlável)
+const FLING_MS = 150;               // quanto a inércia prolonga o giro ao soltar
+const MAX_FLING = 0.5;              // inércia limitada a 10 cartas
+
+const scene = document.querySelector('.scene');
+const assembly = document.querySelector('.assembly');
+const prevButton = document.querySelector('.carousel-prev');
+const nextButton = document.querySelector('.carousel-next');
+
+let carouselK = CAROUSEL_START_K;
+let dragging = false;
+let dragMoved = false;      // virou arrastar (não foi um toque) -> não seleciona
+let suppressClick = false;  // o clique logo após o arrastar é descartado
+let pointerCaptured = false;
+let startPos = 0;           // posição do dedo/mouse no início do arrastar
+let startK = CAROUSEL_START_K;
+let lastPos = 0;
+let lastTime = 0;
+let velocity = 0;           // velocidade em k por milissegundo
+let carouselRaf = null;
+
+// No celular (retrato) o anel é vertical — arrasta para cima/baixo.
+// No desktop/paisagem o anel é horizontal — arrasta para os lados.
+function carouselIsVertical() {
+  return window.matchMedia('(max-aspect-ratio: 2/3)').matches;
 }
 
-// Inicializa com valor -1
-f(-1);
+function setCarouselK(value) {
+  carouselK = value;
+  document.body.style.setProperty('--k', String(value));
+}
 
-// Evento de scroll com throttling
-addEventListener('scroll', () => {
-  const now = Date.now();
-  if (now - lastScrollTime >= scrollThrottleTime) {
-    f(+getComputedStyle(document.body).getPropertyValue('--k'));
-    lastScrollTime = now;
-  }
+// Anima o anel até o alvo com easing (usado no snap e nas setas)
+function animateCarouselTo(target) {
+  cancelAnimationFrame(carouselRaf);
+  const step = () => {
+    const diff = target - carouselK;
+    if (Math.abs(diff) < 0.0005) {
+      setCarouselK(target);
+      carouselRaf = null;
+      return;
+    }
+    setCarouselK(carouselK + diff * 0.22);
+    carouselRaf = requestAnimationFrame(step);
+  };
+  carouselRaf = requestAnimationFrame(step);
+}
+
+// Encaixa na carta mais próxima (snap)
+function snapCarousel(target) {
+  animateCarouselTo(Math.round(target / CAROUSEL_STEP) * CAROUSEL_STEP);
+}
+
+function carouselStep(direction) {
+  snapCarousel(carouselK + direction * CAROUSEL_STEP);
+}
+
+if (prevButton) prevButton.addEventListener('click', () => carouselStep(-1));
+if (nextButton) nextButton.addEventListener('click', () => carouselStep(1));
+
+// Setas do teclado também giram o carrossel
+document.addEventListener('keydown', (e) => {
+  if (!isSelecting) return;
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') carouselStep(-1);
+  if (e.key === 'ArrowRight' || e.key === 'ArrowDown') carouselStep(1);
 });
 
-// Fallback para navegadores sem suporte a scroll-driven animations
-function setupScrollFallback() {
-  window.addEventListener('scroll', () => {
-    const scrollY = window.scrollY;
-    const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
-    const progress = scrollY / maxScroll;
-    document.querySelector('.assembly').style.transform = 
-      `rotateY(${progress * 360}deg)`;
-  });
+scene.addEventListener('pointerdown', (e) => {
+  if (!isSelecting) return;
+  if (e.target.closest('.carousel-arrow')) return;
+  dragging = true;
+  dragMoved = false;
+  suppressClick = false;
+  startPos = carouselIsVertical() ? e.clientY : e.clientX;
+  lastPos = startPos;
+  startK = carouselK;
+  lastTime = performance.now();
+  velocity = 0;
+  pointerCaptured = false;
+  cancelAnimationFrame(carouselRaf);
+  // NÃO capturar o ponteiro aqui: setPointerCapture redireciona o
+  // pointerup para a cena e o clique passa a cair na cena, não na
+  // carta — e o toque deixaria de selecionar o personagem.
+  // A captura só acontece quando o gesto vira arrastar (abaixo).
+});
+
+scene.addEventListener('pointermove', (e) => {
+  if (!dragging) return;
+  const pos = carouselIsVertical() ? e.clientY : e.clientX;
+  const delta = pos - startPos;
+  if (Math.abs(delta) > 10) {
+    dragMoved = true;
+    // Só agora o gesto é um arrastar: captura o ponteiro para os
+    // movimentos continuarem chegando mesmo fora da cena.
+    if (!pointerCaptured) {
+      try { scene.setPointerCapture(e.pointerId); pointerCaptured = true; }
+      catch (err) { /* ponteiro já inativo — segue sem captura */ }
+    }
+  }
+  const now = performance.now();
+  const dt = now - lastTime;
+  if (dt > 0) velocity = ((pos - lastPos) / dt / PX_PER_CARD) * CAROUSEL_STEP;
+  lastPos = pos;
+  lastTime = now;
+  // Arrastar para baixo/direita avança para o próximo personagem
+  // (mesma direção do scroll antigo: rolar para baixo = próxima carta)
+  setCarouselK(startK + (delta / PX_PER_CARD) * CAROUSEL_STEP);
+});
+
+function endCarouselDrag() {
+  if (!dragging) return;
+  dragging = false;
+  if (!dragMoved) return;
+  suppressClick = true;
+  // Inércia: continua um pouco na direção do gesto e encaixa na carta
+  const fling = Math.max(-MAX_FLING, Math.min(MAX_FLING, velocity * FLING_MS));
+  snapCarousel(carouselK + fling);
 }
+
+scene.addEventListener('pointerup', endCarouselDrag);
+scene.addEventListener('pointercancel', endCarouselDrag);
+
+// Um arrastar não pode virar clique em outra carta: descarta o clique
+// que o navegador dispara logo após o pointerup.
+assembly.addEventListener('click', (e) => {
+  if (suppressClick) {
+    e.stopPropagation();
+    e.preventDefault();
+    suppressClick = false;
+  }
+}, true);
 
 // Seleção de personagens
 document.querySelectorAll('article').forEach(character => {

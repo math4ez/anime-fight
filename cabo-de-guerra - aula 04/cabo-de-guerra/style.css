@@ -21,26 +21,30 @@ html {
 
 html {
 	scrollbar-width: none;
-	height: calc(var(--n)*100%)
+	/* A página não rola mais: o carrossel gira por arrastar.
+	   Antes tinha 20 telas de altura (1 por personagem) para
+	   alimentar a animação por scroll — era isso que deixava
+	   o celular pesado e o giro fora de controle. */
+	height: 100%
 }
 
-body, header, main, section, 
-article, figure { 
+body, header, main, section,
+article, figure {
   display: grid;
-  will-change: transform, opacity;
 }
 
 body {
   --dir: 0;
-  grid-template-rows: max-content 1fr max-content;
+  /* header / cena / footer / barra de seleção — a barra é uma linha
+     do grid (não um fixed por cima), então a carta da frente nunca
+     fica escondida atrás dela e o toque acerta a carta. */
+  grid-template-rows: max-content 1fr max-content max-content;
   position: fixed;
   width: 100%;
   height: 100vh;
   height: 100dvh;
   color: #dedede;
   font: clamp(.625em, 3vmin, 1.5em)/1.25 saira, sans-serif;
-  animation: k 1s linear;
-  animation-timeline: scroll();
   background: radial-gradient(ellipse at bottom, #1a1a1a 0%, #000000 100%);
   background-attachment: fixed;
   background-size: cover;
@@ -67,7 +71,6 @@ body {
 
 
 
-@keyframes k { to { --k: 1 } }
 
 svg[height='0'][aria-hidden='true'] { position: fixed }
 
@@ -220,12 +223,10 @@ img {
   loading: lazy;
 }
 
-/* Selection controls */
+/* Selection controls — linha do grid, não fixed por cima da cena:
+   antes a barra cobria o centro da carta da frente e o toque nela
+   podia acertar o botão × de remover em vez de selecionar. */
 .selection-controls {
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
   background: rgba(0, 0, 0, 0.9);
   padding: 15px;
   z-index: 100;
@@ -313,7 +314,6 @@ img {
   background-repeat: no-repeat;
   mix-blend-mode: lighten;
   filter: brightness(0.8) blur(2px);
-  animation: moveFog 30s linear infinite;
   opacity: 0.6;
 }
 
@@ -426,20 +426,6 @@ img {
   animation: lose 0.5s 3;
   filter: grayscale(70%);
 }
-
-/* Fallback for browsers without scroll-driven animations */
-.box-info-scrollani {
-	margin: .5em;
-	border-left: solid 5px #dc3055;
-	padding: .75em;
-	box-shadow: 2px 2px 5px hsla(0, 0%, 0%, .35);
-	background: #851d40;
-	color: #fff;
-	font: 1em/ 1.25 ubuntu, trebuchet ms, arial, sans-serif;
-	
-	@supports (animation-timeline: scroll()) { display: none }
-}
-
 
 /* Estilos para os botões */
 .button {
@@ -943,6 +929,65 @@ img {
   }
 }
 
+
+/* ============ Carrossel por arrastar ============
+ * O giro por scroll foi removido: agora o dedo (ou o mouse) arrasta
+ * o carrossel e as setas avançam uma carta por vez. O JS controla
+ * a variável --k direto, sem animação por scroll. */
+.scene {
+  position: relative;
+  /* O arrastar horizontal/vertical é do carrossel, não da página:
+     o navegador não deve roubar o gesto para rolar. */
+  touch-action: none;
+  overscroll-behavior: none;
+}
+
+.carousel-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 60;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  font-size: 30px;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 0 4px;
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.carousel-arrow:hover {
+  background: rgba(244, 140, 6, 0.8);
+}
+
+.carousel-arrow:active {
+  transform: translateY(-50%) scale(0.92);
+}
+
+.carousel-prev { left: 10px; }
+.carousel-next { right: 10px; }
+
+.carousel-hint {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 40;
+  margin: 0;
+  font-size: 0.75em;
+  letter-spacing: 0.04em;
+  color: rgba(255, 255, 255, 0.6);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
 /* ============ Layout no celular (max-width: 768px) ============
  * O jogo foi pensado para desktop: no celular a tela de batalha
  * não rolava (o time da CPU ficava fora da tela), o resultado
@@ -951,13 +996,7 @@ img {
  * só aparecia com hover (inexistente no toque).
  * Tudo abaixo só vale para telas estreitas; o desktop não muda. */
 @media (max-width: 768px) {
-  /* --- Carrossel: menos rolagem para girar e cartas maiores --- */
-  html {
-    /* A página tinha 20 telas de altura (1 por personagem).
-       Com 45% por personagem o giro completo leva ~9 telas. */
-    height: calc(var(--n)*45%);
-  }
-
+  /* --- Carrossel: cartas maiores --- */
   section {
     --w: clamp(2em, min(30vh, 36vw), 18em);
   }
@@ -1048,6 +1087,61 @@ img {
   .team-character.winner,
   .team-character.loser {
     font-size: 1em;
+  }
+
+/* --- Leveza no celular: sem GIFs nem efeitos caros --- */
+  /* O GIF de fundo do body tem 31 MB e o da batalha 16,5 MB — os dois
+     baixavam a cada abertura do site. No celular ficam gradientes
+     estáticos; no desktop o visual com GIF continua igual. */
+  body::before {
+    display: none;
+  }
+
+  .battle-view::before {
+    background: linear-gradient(to top, rgba(0, 0, 0, 0.88), rgba(0, 10, 20, 0.94));
+    mix-blend-mode: normal;
+    filter: none;
+  }
+
+  /* backdrop-filter: blur() nas cartas da batalha é um dos maiores
+     custos de pintura no celular — fundo sólido no lugar. */
+  .team-character {
+    backdrop-filter: none;
+    background: rgba(20, 20, 20, 0.92);
+  }
+
+  /* O overlay das cartas não-destaque usava mix-blend-mode: color
+     (mistura com tudo atrás, carta por carta, a cada quadro).
+     Um véu escuro comum dá o mesmo efeito visual. */
+  article header::after,
+  figure::after {
+    mix-blend-mode: normal;
+  }
+
+  /* A borda em conic-gradient animado vira gradiente linear estático:
+     mesmo destaque dourado na carta da frente, sem repintar o gradiente
+     cônico a cada quadro do giro. */
+  article header,
+  figure {
+    background:
+      var(--url) 50%/ cover padding-box,
+      linear-gradient(#333 0 0) padding-box,
+      linear-gradient(135deg,
+        color-mix(in srgb, #f48c06 calc(var(--sel)*100%), #333),
+        #333 65%)
+        border-box #121212;
+    transition-property: rotate;
+  }
+
+  /* --- Carrossel: área de toque e setas --- */
+  .carousel-arrow {
+    width: 52px;
+    height: 52px;
+    font-size: 34px;
+  }
+
+  .carousel-hint {
+    font-size: 0.85em;
   }
 
   /* --- Resultado: painel opaco, legível, com botões grandes --- */

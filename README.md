@@ -21,13 +21,13 @@ Monte um time com 3 personagens de anime em um carrossel 3D e batalhe contra um 
 
 ## O que o projeto faz
 
-- Exibe **20 personagens de anime** em um carrossel 3D que gira com o scroll da página (animação *scroll-driven*; há fallback com `rotateY` para navegadores sem suporte).
+- Exibe **20 personagens de anime** em um carrossel 3D que gira **arrastando com o dedo** (ou com o mouse) — o anel acompanha o gesto, com inércia leve e encaixe na carta mais próxima — ou pelas **setas ‹ ›** (uma carta por vez; as setas do teclado também funcionam).
 - Clique em um personagem para adicioná-lo ao seu time (máximo de **3**; clique no × para remover).
 - O time fica salvo no `localStorage` e é restaurado ao recarregar a página.
 - Ao confirmar a seleção, a CPU sorteia 3 personagens diferentes e começa a batalha.
 - Cada duelo compara o **poder** dos lutadores, calculado a partir dos atributos fixos de cada um: `FOR×3 + VEL×2 + TÉC×2`, com uma pequena variação de sorte (até 10%). Os atributos aparecem nas cartas da batalha — a escolha do time importa: um time de atributos altos vence um time fraco na maioria das vezes.
 - Mostra o placar (melhor de 3), com botões de **Revanche** (novo sorteio da CPU) e **Novo Time**. Vitória por 2 a 0 ou 3 a 0 dispara confetes.
-- Layout responsivo: no celular o carrossel gira com menos rolagem, a batalha mostra os dois times em grade de 3 cartas (com rolagem vertical) e o resultado aparece em painel próprio com botões grandes; o botão × para remover do time fica sempre visível no toque.
+- Layout responsivo: no celular a batalha mostra os dois times em grade de 3 cartas (com rolagem vertical) e o resultado aparece em painel próprio com botões grandes; o botão × para remover do time fica sempre visível no toque. No celular o site é mais leve: os GIFs animados de fundo (47 MB) viram gradientes estáticos e as imagens dos personagens carregam em versão menor (474 px) com carregamento preguiçoso — a página não rola mais, o carrossel é controlado pelo dedo.
 
 ## Atributos dos personagens
 
@@ -58,7 +58,7 @@ Cada lutador tem força (FOR), velocidade (VEL) e técnica (TÉC) de 1 a 10:
 
 ## Tecnologias
 
-- **HTML5** e **CSS3** (carrossel 3D, animações *scroll-driven*, layout da batalha)
+- **HTML5** e **CSS3** (carrossel 3D controlado por arrastar com Pointer Events, layout da batalha)
 - **JavaScript** puro, sem build nem dependências
 - Imagens dos personagens hospedadas no Pinterest/Postimg (carregadas por URL externa)
 
