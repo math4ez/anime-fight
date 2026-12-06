@@ -670,8 +670,12 @@ img {
   color: #4CAF50; /* Cor verde para vencedor */
   font-weight: bold;
   font-size: 26px;
-  text-shadow: 0 4px 8px rgba(0, 0, 0, 0.5);
-  animation: fadeInWinner 0.5s ease, glowWinner 1s ease infinite, bounceTrophy 1s ease infinite;
+  /* Brilho dourado ESTÁTICO: antes era a animação infinita glowWinner
+     (text-shadow animado), que repintava as cartas vencedoras a cada
+     quadro e travava o celular do resultado até Revanche/Novo Time.
+     O brilho continua visível, mas sem custo por quadro. */
+  text-shadow: 0 0 16px rgba(255, 215, 0, 0.85), 0 4px 8px rgba(0, 0, 0, 0.5);
+  animation: fadeInWinner 0.5s ease;
 }
 
 .winner::after {
@@ -680,7 +684,9 @@ img {
   top: -20px;
   right: -20px;
   font-size: 40px;
-  animation: rotateTrophy 1s ease infinite, bounce 0.5s ease infinite alternate;
+  /* Troféu balança só no começo (2 giros + 4 pulos) e para: antes
+     as duas animações eram infinitas e mantinham o celular ocupado. */
+  animation: rotateTrophy 1s ease 2, bounce 0.5s ease 4 alternate;
   color: #FFD700;
 }
 
@@ -691,7 +697,9 @@ img {
   text-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
   filter: grayscale(70%) brightness(0.5);
   opacity: 0.6;
-  animation: fadeInLoser 0.5s ease, shakeLoser 0.6s ease infinite;
+  /* O tremor era infinito e, combinado com o filter da carta, forçava
+     repintar a imagem inteira a cada quadro. Agora treme 2 vezes e para. */
+  animation: fadeInLoser 0.5s ease, shakeLoser 0.6s ease 2;
 }
 
 /* Animações */
@@ -726,18 +734,9 @@ img {
   }
 }
 
-/* Efeitos de "glow" e "brilho" para o vencedor */
-@keyframes glowWinner {
-  0% {
-    text-shadow: 0 0 10px #4CAF50, 0 0 20px #4CAF50, 0 0 30px #4CAF50;
-  }
-  50% {
-    text-shadow: 0 0 20px #FFD700, 0 0 30px #FFD700, 0 0 40px #FFD700;
-  }
-  100% {
-    text-shadow: 0 0 10px #4CAF50, 0 0 20px #4CAF50, 0 0 30px #4CAF50;
-  }
-}
+/* Animações do resultado: só as de entrada e as finitas.
+   glowWinner (text-shadow animado) e bounceTrophy foram removidos:
+   eram infinitos e travavam o celular na tela de resultado. */
 
 /* Animação de "shake" para o perdedor (efeito tremendo) */
 @keyframes shakeLoser {
@@ -775,15 +774,10 @@ img {
   }
 }
 
-/* Efeito de "escala" para o troféu (vibração) */
-@keyframes bounceTrophy {
-  0%   { transform: scale(1); }
-  25%  { transform: scale(1.05); }
-  50%  { transform: scale(1); }
-  75%  { transform: scale(1.05); }
-  100% { transform: scale(1); }
-}
-
+/* Confete mais leve: 48 peças em vez de 100, queda de 2,4 s e atraso
+   máximo de 0,4 s (antes era 3 s de atraso — peças que nem chegavam
+   a cair antes do contêiner sumir). Só transform + opacity, que o
+   navegador anima sem repintar. */
 
 
 /* Animações */
@@ -821,7 +815,7 @@ img {
   height: 10px;
   background-color: #f00;
   opacity: 0;
-  animation: confetti-fall 3s ease-in-out forwards;
+  animation: confetti-fall 2.4s ease-in forwards;
 }
 
 @keyframes confetti-fall {
@@ -860,23 +854,10 @@ img {
   box-shadow: 0 0 10px rgba(0, 255, 0, 0.7); /* Efeito de glow suave */
 }
 
-/* Efeitos de pulse quando a barra muda */
-@keyframes pulse {
-  0% {
-    box-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
-  }
-  50% {
-    box-shadow: 0 0 20px rgba(255, 255, 255, 0.7);
-  }
-  100% {
-    box-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
-  }
-}
-
-/* Adicionando o efeito pulse quando a barra atingir algum valor significativo */
-.progress-bar.pulsing {
-  animation: pulse 1s ease infinite;
-}
+/* O segundo @keyframes pulse (box-shadow) foi removido: ele sobrescrevia
+   o pulse de transform acima e fazia a pulsação da batalha repintar a
+   sombra das 6 cartas a cada quadro. A regra .progress-bar.pulsing
+   também saiu — o JS nunca a usava. */
 
 /* Indicador de porcentagem sobre a barra */
 .progress-bar::after {
